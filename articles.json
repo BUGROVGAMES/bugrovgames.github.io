@@ -1,7 +1,7 @@
 [
   {
     "id": 1795903301164,
-    "status": "draft",
+    "status": "published",
     "category": "Индустрия",
     "title": "Студия XL Games столкнулась с массовыми увольнениями и угрозой закрытия из-за слабых продаж ArcheAge Chronicles",
     "excerpt": "Южнокорейский разработчик ArcheAge Chronicles переживает глубокий кризис после того, как игра не оправдала коммерческих ожиданий инвесторов.",
@@ -16,7 +16,7 @@
       "Eurogamer",
       "Wccftech"
     ],
-    "image": "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80",
+    "image": "./images/archeage.jpg",
     "author": "Редакция BUGROVGAMES",
     "date": "2026-11-28",
     "views": 0,
@@ -55,7 +55,7 @@
     "image": "./images/exodus2.jpg",
     "author": "Редакция BUGROVGAMES",
     "date": "2026-11-28",
-    "views": 0,
+    "views": 1,
     "likes": 0,
     "tags": [
       "EXODUS",
@@ -65,7 +65,8 @@
       "RPG",
       "Индустрия"
     ],
-    "isFeatured": false
+    "isFeatured": false,
+    "comments": 0
   },
   {
     "id": 1795881689803,
