@@ -1,7 +1,7 @@
 [
   {
     "id": 1795892491627,
-    "status": "draft",
+    "status": "published",
     "category": "ПК и Консоли",
     "title": "Научно-фантастический ролевой экшен EXODUS от Archetype Entertainment получил официальные системные требования для ПК",
     "excerpt": "Студия Archetype Entertainment представила аппаратные требования для своего амбициозного научно-фантастического ролевого экшена EXODUS, вдохновленного классическими традициями жанра.",
@@ -20,7 +20,7 @@
       "www.dsogaming.com",
       "wccftech.com"
     ],
-    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1328670/ss_8994024759b1e6afb09a99381637c8b6fb4e4075.1920x1080.jpg",
+    "image": "./images/exodus2.jpg",
     "author": "Редакция BUGROVGAMES",
     "date": "2026-11-28",
     "views": 0,
