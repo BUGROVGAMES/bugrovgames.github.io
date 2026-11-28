@@ -1,7 +1,7 @@
 [
   {
     "id": 1795881689803,
-    "status": "draft",
+    "status": "published",
     "category": "Индустрия",
     "title": "Финансовый триумф Grand Theft Auto 6: продажи блокбастера от Rockstar Games превысили 53 миллиона копий за первую неделю",
     "excerpt": "Свежие аналитические данные демонстрируют рекордные показатели дебютной недели Grand Theft Auto 6 от студии Rockstar Games, которая собрала 4,7 миллиарда долларов.",
@@ -16,7 +16,7 @@
       "wccftech.com",
       "gamespot.com"
     ],
-    "image": "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3240220/0231bf16835cd4f6d83523d76aa8d91cb2dfef9b/ss_0231bf16835cd4f6d83523d76aa8d91cb2dfef9b.1920x1080.jpg",
+    "image": "./images/gta6_2.jpg",
     "author": "Редакция BUGROVGAMES",
     "date": "2026-11-28",
     "views": 0,
