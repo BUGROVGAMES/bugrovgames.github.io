@@ -451,8 +451,7 @@
       return saved || DEFAULT_COMMENTS_SITE_ID;
     }
 
-    // Генератор статической SEO-страницы p/{id}.html с лайком, репостом в TG, комментариями и учётом статистики
-    function buildArticleHtmlPage(a) {
+   function buildArticleHtmlPage(a) {
       const pageUrl = `${SITE_URL}/p/${a.id}.html`;
       const shareTgUrl = `https://t.me/share/url?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(a.title)}`;
       const channelSlug = getChannelSlug();
@@ -460,7 +459,44 @@
       const commentsSiteId = getCommentsSiteId();
       const absImage = resolveAbsoluteImage(a.image);
       const imgSrc = a.image && !a.image.startsWith('http') ? `../${a.image.replace(/^\.?\//, '')}` : (a.image || '../favicon.jpg');
+      const fallbackImgSrc = a.image && !a.image.startsWith('http') ? `../${a.image.replace(/^\.?\//, '')}` : (a.image || '../favicon.jpg');
       const paragraphs = Array.isArray(a.content) ? a.content : String(a.content || '').split('\n\n');
+
+      // Подбираем до 4 похожих/свежих опубликованных статей для перелинковки
+      const publishedPool = articles.filter(item => item.status === 'published' && String(item.id) !== String(a.id));
+      const sameCategory = publishedPool.filter(item => item.category === a.category);
+      const otherFresh = publishedPool.filter(item => item.category !== a.category);
+      const relatedItems = [...sameCategory, ...otherFresh].slice(0, 4);
+
+      const relatedBlockHtml = relatedItems.length
+        ? `<section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 sm:p-8 shadow-xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold text-white">🔥 Свежие и похожие материалы</h2>
+              <a href="../" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Все новости →</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${relatedItems.map(rel => {
+                const relImg = escapeHtml(resolveAbsoluteImage(rel.image));
+                const relTitle = escapeHtml(rel.title);
+                const relCat = escapeHtml(rel.category || 'Новости');
+                const relDate = escapeHtml(rel.date || '');
+                return `<a href="./${encodeURIComponent(rel.id)}.html" class="group rounded-xl bg-slate-950/80 border border-slate-800 hover:border-purple-500/50 overflow-hidden flex flex-col justify-between transition">
+                  <div>
+                    <div class="relative h-32 w-full overflow-hidden bg-slate-900">
+                      <img src="${relImg}" alt="${relTitle}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/85 text-cyan-300 text-[10px] font-semibold border border-cyan-500/30">${relCat}</span>
+                    </div>
+                    <div class="p-3.5">
+                      <h3 class="text-sm font-bold text-white group-hover:text-cyan-300 transition line-clamp-2 leading-snug">${relTitle}</h3>
+                    </div>
+                  </div>
+                  <div class="px-3.5 pb-3 text-[11px] text-slate-400">${relDate}</div>
+                </a>`;
+              }).join('\n              ')}
+            </div>
+          </section>`
+        : '';
+
       const schemaJson = JSON.stringify({
         "@context": "https://schema.org",
         "@type": a.score ? "Review" : "NewsArticle",
@@ -565,7 +601,7 @@
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
     <article class="rounded-2xl bg-slate-900/90 border border-slate-800 overflow-hidden shadow-2xl">
       <div class="relative h-64 sm:h-96 bg-slate-950">
-        <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+        <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(a.title)}" class="w-full h-full object-cover" onerror="if(this.src!=='${escapeHtml(fallbackImgSrc)}'){this.src='${escapeHtml(fallbackImgSrc)}';}" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
         <div class="absolute bottom-4 left-5 right-5 sm:bottom-6 sm:left-8 sm:right-8">
           <div class="flex flex-wrap items-center gap-2">
@@ -604,6 +640,8 @@
         </div>
       </div>
     </article>
+
+    ${relatedBlockHtml}
 
     ${commentsBlockHtml}
   </main>
