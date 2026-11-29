@@ -92,7 +92,7 @@
   },
   {
     "id": 1795935647866,
-    "status": "draft",
+    "status": "published",
     "category": "Индустрия",
     "title": "Ноутбук Apple MacBook Neo подешевел на $100 благодаря скидкам в рамках Cyber Monday",
     "excerpt": "Компактный портативный компьютер от Apple временно упал в цене на $100 в конфигурациях с накопителями на 256 ГБ и 512 ГБ SSD.",
@@ -106,7 +106,7 @@
     "sourcesUsed": [
       "wccftech.com"
     ],
-    "image": "https://images.unsplash.com/photo-1555617981-dac3880eac6e?auto=format&fit=crop&w=1200&q=80",
+    "image": "./images/macbook.jpg",
     "author": "Редакция BUGROVGAMES",
     "date": "2026-11-29",
     "views": 0,
