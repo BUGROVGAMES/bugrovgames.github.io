@@ -217,10 +217,18 @@ async function fetchFreshRssNews() {
   return items.slice(0, 50).join('\n');
 }
 
+function normalizeGameTitle(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/['’:-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function findSteamCover(gameTitle) {
   if (!gameTitle || gameTitle.toLowerCase() === 'none') return null;
   try {
-    const cleanTitle = gameTitle.trim();
+    const cleanTitle = gameTitle.replace(/['’]/g, '').trim();
     const query = encodeURIComponent(cleanTitle);
     const res = await fetchWithTimeout(
       `https://store.steampowered.com/api/storesearch/?term=${query}&l=english&cc=US`,
@@ -232,10 +240,10 @@ async function findSteamCover(gameTitle) {
     const apps = (data.items || []).filter(item => item.type === 'app');
     if (!apps.length) return null;
 
-    const lowerTarget = cleanTitle.toLowerCase();
+    const lowerTarget = normalizeGameTitle(cleanTitle);
     const match =
-      apps.find(item => item.name.toLowerCase() === lowerTarget) ||
-      apps.find(item => item.name.toLowerCase().includes(lowerTarget)) ||
+      apps.find(item => normalizeGameTitle(item.name) === lowerTarget) ||
+      apps.find(item => normalizeGameTitle(item.name).includes(lowerTarget)) ||
       apps[0];
 
     if (!match || !match.id) return null;
@@ -500,29 +508,33 @@ async function run() {
   const chosenCategory = ALL_CATEGORIES.includes(parsed.category) ? parsed.category : preferredCategories[0];
 
   let finalImage = '';
-  const brand = (parsed.platformBrand || '').toLowerCase().trim();
-  if (brand && brand !== 'none' && PLATFORM_COVERS[brand]) {
-    finalImage = pickUnusedCover(PLATFORM_COVERS[brand]);
+
+  // 1. Сначала всегда ищем официальные скриншоты/арты конкретной игры в Steam
+  const candidates = [
+    parsed.exactGameName,
+    parsed.backupGameName
+  ].filter(
+    name =>
+      name &&
+      name.toLowerCase() !== 'none' &&
+      /^[a-zA-Z0-9\s:'’".-]+$/.test(name) &&
+      name.length > 2
+  );
+
+  for (const gameName of candidates) {
+    finalImage = await findSteamCover(gameName);
+    if (finalImage) break;
   }
 
+  // 2. Если конкретной игры нет (или её нет в Steam) — берём обложку платформы/железа
   if (!finalImage) {
-    const candidates = [
-      parsed.exactGameName,
-      parsed.backupGameName
-    ].filter(
-      name =>
-        name &&
-        name.toLowerCase() !== 'none' &&
-        /^[a-zA-Z0-9\s:'".-]+$/.test(name) &&
-        name.length > 2
-    );
-
-    for (const gameName of candidates) {
-      finalImage = await findSteamCover(gameName);
-      if (finalImage) break;
+    const brand = (parsed.platformBrand || '').toLowerCase().trim();
+    if (brand && brand !== 'none' && PLATFORM_COVERS[brand]) {
+      finalImage = pickUnusedCover(PLATFORM_COVERS[brand]);
     }
   }
 
+  // 3. Запасной вариант по рубрике
   if (!finalImage) {
     const fallbackPool = LEGAL_FALLBACK_COVERS[chosenCategory] || LEGAL_FALLBACK_COVERS['ПК и Консоли'];
     finalImage = pickUnusedCover(fallbackPool);
