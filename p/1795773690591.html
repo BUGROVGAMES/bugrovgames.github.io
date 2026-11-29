@@ -67,7 +67,7 @@
   <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-7 space-y-6">
     <article class="rounded-2xl bg-slate-900/90 border border-slate-800 overflow-hidden shadow-2xl">
       <div class="relative h-64 sm:h-96 bg-slate-950">
-        <img src="../images/marvelous.jpg" alt="Издательство Marvelous объявило о сокращении штата в рамках реструктуризации консольного бизнеса" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+        <img src="../images/marvelous.jpg" alt="Издательство Marvelous объявило о сокращении штата в рамках реструктуризации консольного бизнеса" class="w-full h-full object-cover" onerror="if(this.src!=='../images/marvelous.jpg'){this.src='../images/marvelous.jpg';}" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent"></div>
         <div class="absolute bottom-4 left-5 right-5 sm:bottom-6 sm:left-8 sm:right-8">
           <div class="flex flex-wrap items-center gap-2">
@@ -110,6 +110,63 @@
         </div>
       </div>
     </article>
+
+    <section class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 sm:p-8 shadow-xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold text-white">🔥 Свежие и похожие материалы</h2>
+              <a href="../" class="text-xs font-semibold text-cyan-400 hover:text-cyan-300">Все новости →</a>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <a href="./1795968052011.html" class="group rounded-xl bg-slate-950/80 border border-slate-800 hover:border-purple-500/50 overflow-hidden flex flex-col justify-between transition">
+                  <div>
+                    <div class="relative h-32 w-full overflow-hidden bg-slate-900">
+                      <img src="https://bugrovgames.com/images/orca.jpg" alt="Инсайдерский материал раскрыл детали отмененного проекта Star Wars по кодовым именем Orca от EA" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/85 text-cyan-300 text-[10px] font-semibold border border-cyan-500/30">Индустрия</span>
+                    </div>
+                    <div class="p-3.5">
+                      <h3 class="text-sm font-bold text-white group-hover:text-cyan-300 transition line-clamp-2 leading-snug">Инсайдерский материал раскрыл детали отмененного проекта Star Wars по кодовым именем Orca от EA</h3>
+                    </div>
+                  </div>
+                  <div class="px-3.5 pb-3 text-[11px] text-slate-400">2026-11-29</div>
+                </a>
+              <a href="./1795935647866.html" class="group rounded-xl bg-slate-950/80 border border-slate-800 hover:border-purple-500/50 overflow-hidden flex flex-col justify-between transition">
+                  <div>
+                    <div class="relative h-32 w-full overflow-hidden bg-slate-900">
+                      <img src="https://bugrovgames.com/images/macbook.jpg" alt="Ноутбук Apple MacBook Neo подешевел на $100 благодаря скидкам в рамках Cyber Monday" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/85 text-cyan-300 text-[10px] font-semibold border border-cyan-500/30">Индустрия</span>
+                    </div>
+                    <div class="p-3.5">
+                      <h3 class="text-sm font-bold text-white group-hover:text-cyan-300 transition line-clamp-2 leading-snug">Ноутбук Apple MacBook Neo подешевел на $100 благодаря скидкам в рамках Cyber Monday</h3>
+                    </div>
+                  </div>
+                  <div class="px-3.5 pb-3 text-[11px] text-slate-400">2026-11-29</div>
+                </a>
+              <a href="./1795903301164.html" class="group rounded-xl bg-slate-950/80 border border-slate-800 hover:border-purple-500/50 overflow-hidden flex flex-col justify-between transition">
+                  <div>
+                    <div class="relative h-32 w-full overflow-hidden bg-slate-900">
+                      <img src="https://bugrovgames.com/images/archeage.jpg" alt="Студия XL Games столкнулась с массовыми увольнениями и угрозой закрытия из-за слабых продаж ArcheAge Chronicles" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/85 text-cyan-300 text-[10px] font-semibold border border-cyan-500/30">Индустрия</span>
+                    </div>
+                    <div class="p-3.5">
+                      <h3 class="text-sm font-bold text-white group-hover:text-cyan-300 transition line-clamp-2 leading-snug">Студия XL Games столкнулась с массовыми увольнениями и угрозой закрытия из-за слабых продаж ArcheAge Chronicles</h3>
+                    </div>
+                  </div>
+                  <div class="px-3.5 pb-3 text-[11px] text-slate-400">2026-11-28</div>
+                </a>
+              <a href="./1795881689803.html" class="group rounded-xl bg-slate-950/80 border border-slate-800 hover:border-purple-500/50 overflow-hidden flex flex-col justify-between transition">
+                  <div>
+                    <div class="relative h-32 w-full overflow-hidden bg-slate-900">
+                      <img src="https://bugrovgames.com/images/gta6_2.jpg" alt="Финансовый триумф Grand Theft Auto 6: продажи блокбастера от Rockstar Games превысили 53 миллиона копий за первую неделю" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                      <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-slate-950/85 text-cyan-300 text-[10px] font-semibold border border-cyan-500/30">Индустрия</span>
+                    </div>
+                    <div class="p-3.5">
+                      <h3 class="text-sm font-bold text-white group-hover:text-cyan-300 transition line-clamp-2 leading-snug">Финансовый триумф Grand Theft Auto 6: продажи блокбастера от Rockstar Games превысили 53 миллиона копий за первую неделю</h3>
+                    </div>
+                  </div>
+                  <div class="px-3.5 pb-3 text-[11px] text-slate-400">2026-11-28</div>
+                </a>
+            </div>
+          </section>
 
     <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-5 sm:p-8 shadow-xl">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
