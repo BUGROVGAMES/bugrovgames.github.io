@@ -13,11 +13,15 @@ const existingSummaries = recentArticles
   .join('\n- ');
 const recentImages = new Set(articles.slice(0, 15).map(a => a.image).filter(Boolean));
 
+// Темы, игры или инфоповоды, которые не нужно предлагать (в нижнем регистре)
+const EXCLUDED_TOPICS = [
+  'exoprimal'
+];
+
 const ALL_CATEGORIES = ['ПК и Консоли', 'Инди', 'Киберспорт', 'Новинки и резонанс', 'Индустрия'];
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-// Определяем рубрики, которых не было в последних 3 публикациях (для мягкого баланса)
 function getPreferredCategories() {
   const recentCategories = articles.slice(0, 3).map(a => a.category);
   const fresh = ALL_CATEGORIES.filter(cat => !recentCategories.includes(cat));
@@ -81,7 +85,6 @@ const SOURCES_BASE = {
   ]
 };
 
-// Наборы легальных обложек по платформам (CC0 / Unsplash)
 const PLATFORM_COVERS = {
   playstation: [
     'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=1200&q=80',
@@ -115,7 +118,6 @@ const PLATFORM_COVERS = {
   ]
 };
 
-// Наборы легальных стоковых обложек по рубрикам (CC0 / Unsplash)
 const LEGAL_FALLBACK_COVERS = {
   'ПК и Консоли': [
     'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=1200&q=80',
@@ -163,7 +165,6 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
   });
 }
 
-// Фиксированный порядок моделей под лимиты Free tier: сначала 500 RPD, затем 20 RPD в резерв
 async function getAvailableModels() {
   return [
     'gemini-3.5-flash-lite',
@@ -172,10 +173,16 @@ async function getAvailableModels() {
   ];
 }
 
-// Парсим свежие заголовки и факты из RSS
+function isExcludedTopic(text) {
+  const lower = String(text || '').toLowerCase();
+  return EXCLUDED_TOPICS.some(term => term && lower.includes(term.toLowerCase()));
+}
+
 async function fetchFreshRssNews() {
   const items = [];
-  for (const feedUrl of RSS_FEEDS) {
+  const shuffledFeeds = [...RSS_FEEDS].sort(() => Math.random() - 0.5);
+
+  for (const feedUrl of shuffledFeeds) {
     try {
       const res = await fetchWithTimeout(feedUrl, {
         headers: { 'User-Agent': 'BUGROVGAMES-Bot/1.0' }
@@ -201,7 +208,7 @@ async function fetchFreshRssNews() {
           .trim()
           .slice(0, 400);
 
-        if (title) {
+        if (title && !isExcludedTopic(`${title} ${desc}`)) {
           items.push(`- [${new URL(feedUrl).hostname}] ${title} | URL: ${link} | ${desc}`);
         }
       }
@@ -210,7 +217,6 @@ async function fetchFreshRssNews() {
   return items.slice(0, 50).join('\n');
 }
 
-// Поиск официальных HD-скриншотов, hero-арта или обложки игры в Steam Store API
 async function findSteamCover(gameTitle) {
   if (!gameTitle || gameTitle.toLowerCase() === 'none') return null;
   try {
@@ -234,7 +240,6 @@ async function findSteamCover(gameTitle) {
 
     if (!match || !match.id) return null;
 
-    // 1. Пробуем забрать официальные HD-скриншоты (1920x1080) со страницы игры
     try {
       const detailsRes = await fetchWithTimeout(
         `https://store.steampowered.com/api/appdetails?appids=${match.id}&cc=US&l=english`,
@@ -256,12 +261,10 @@ async function findSteamCover(gameTitle) {
       }
     } catch (_) {}
 
-    // 2. Широкоформатный library_hero.jpg
     const heroUrl = `https://cdn.akamai.steamstatic.com/steam/apps/${match.id}/library_hero.jpg`;
     const heroCheck = await fetchWithTimeout(heroUrl, { method: 'HEAD' }, 6000);
     if (heroCheck.ok && !recentImages.has(heroUrl)) return heroUrl;
 
-    // 3. Запасной header.jpg
     const headerUrl = `https://cdn.akamai.steamstatic.com/steam/apps/${match.id}/header.jpg`;
     const headerCheck = await fetchWithTimeout(headerUrl, { method: 'HEAD' }, 6000);
     if (headerCheck.ok) return headerUrl;
@@ -270,48 +273,57 @@ async function findSteamCover(gameTitle) {
 }
 
 function buildPrompt(rssContext, preferredCategories, rejectedTopics = []) {
+  const allBlocked = [
+    ...EXCLUDED_TOPICS.map(t => `Запрещённая тема/игра: ${t}`),
+    ...rejectedTopics
+  ];
+
   return `Ты — выпускающий редактор и ведущий аналитик игрового медиапортала BUGROVGAMES.
-Твоя задача — выбрать САМЫЙ ГОРЯЧИЙ, СВЕЖИЙ И ОБСУЖДАЕМЫЙ инфоповод за последние 24–48 часов из всей игровой индустрии и написать по нему ОДИН сильный материал.
+Твоя задача — выбрать ОДИН реальный свежий инфоповод ИСКЛЮЧИТЕЛЬНО из переданной ниже сводки RSS-лент и написать по нему самостоятельный материал на русском языке.
+
+СТРОГОЕ ПРАВИЛО ИСТОЧНИКОВ И АНТИ-ВЫДУМКИ:
+- Опирайся ТОЛЬКО на факты, игры, студии, даты и цифры, которые реально фигурируют в переданной ниже сводке RSS-лент.
+- КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО придумывать цифры продаж, рейтинги, даты, цитаты или выдумывать инфоповоды «из памяти», которых нет в RSS-сводке.
+- Если в сводке не хватает деталей для 4 абзацев, разверни контекст вокруг реального события из сводки, не выдумывая несуществующих фактов и не подменяя тему вымышленными сенсациями.
 
 КАК ВЫБРАТЬ ТЕМУ И РУБРИКУ:
-1. Главный критерий — масштаб и свежесть события (громкий анонс, неожиданный релиз, крупный скандал/резонанс, рекорды онлайна, высокие/провальные оценки критиков и игроков, важный патч, громкая сделка или железный анонс).
+1. Выбери заметный реальный инфоповод из сводки RSS-лент (анонс, релиз, обновление, оценка, статистика, сделка или железная новость).
 2. Подбери одну точную рубрику из списка:
    - «ПК и Консоли» — крупные релизы, анонсы, трейлеры, переносы или обновления для ПК, PlayStation, Xbox и Nintendo Switch;
    - «Инди» — яркие инди-хиты из Steam, релизы от независимых студий, неожиданные прорывы в раннем доступе;
-   - «Киберспорт» — только действительно крупные финалы турниров, громкие решафлы или важные патчи в CS2, Dota 2, LoL, Valorant (НЕ выдумывай и не бери мелкие слухи, если в киберспорте затишье);
-   - «Новинки и резонанс» — разбор свежих стартов и громких релизов: оценки на Metacritic/OpenCritic, отзывы игроков в Steam, рекорды пикового онлайна, технические проблемы или споры;
+   - «Киберспорт» — только крупные турниры, громкие решафлы или важные патчи в CS2, Dota 2, LoL, Valorant;
+   - «Новинки и резонанс» — разбор свежих стартов и громких релизов: оценки, отзывы игроков, рекорды онлайна, технические проблемы или споры;
    - «Индустрия» — бизнес, отчёты продаж, сделки студий, увольнения, суды, игровое железо (NVIDIA, AMD, Intel).
-3. Мягкий приоритет (при равной громкости новостей): ${preferredCategories.join(', ')} (этих рубрик не было в последних 3 публикациях, но если в другой рубрике есть объективно более горячая новость — смело бери её).
+3. Мягкий приоритет (при равной громкости новостей): ${preferredCategories.join(', ')}.
 
-${rssContext ? `СВЕЖАЯ СВОДКА ИЗ RSS-ЛЕНТ:\n${rssContext}\n\n` : ''}
+${rssContext ? `СВЕЖАЯ СВОДКА ИЗ RSS-ЛЕНТ (БЕРИ ИНФОПОВОД ТОЛЬКО ОТСЮДА):\n${rssContext}\n\n` : ''}
 РЕДАКЦИОННАЯ БАЗА ПРИОРИТЕТНЫХ ПЕРВОИСТОЧНИКОВ:
 1. ОФИЦИАЛЬНЫЕ САЙТЫ 20 ВЕДУЩИХ СТУДИЙ: ${SOURCES_BASE.studios_20.join(', ')}
 2. 50+ АВТОРИТЕТНЫХ ИГРОВЫХ СМИ И БАЗ ДАННЫХ: ${SOURCES_BASE.gaming_media_50.join(', ')}
 3. ПРОИЗВОДИТЕЛИ ИГРОВОГО ЖЕЛЕЗА (GPU, CPU, периферия, тесты): ${SOURCES_BASE.hardware_vendors.join(', ')}
-4. СОЦСЕТЬ X (комментарии геймдиректоров, инсайдеров, официальные треды): ${SOURCES_BASE.x_accounts.join(', ')}
+4. СОЦСЕТЬ X: ${SOURCES_BASE.x_accounts.join(', ')}
 
 ЖЁСТКИЕ РЕДАКЦИОННЫЕ И ЮРИДИЧЕСКИЕ ПРАВИЛА:
-1. УНИКАЛЬНОСТЬ (КРИТИЧНО): КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО писать о событиях, фактах или инфоповодах, которые уже освещались в последних статьях и черновиках на сайте (даже под другим заголовком, с другими цифрами V/VI или с акцентом на другую деталь того же события!).
+1. УНИКАЛЬНОСТЬ (КРИТИЧНО): КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО писать о событиях, фактах или инфоповодах, которые уже освещались в последних статьях и черновиках на сайте (даже под другим заголовком или с акцентом на другую деталь того же события).
 УЖЕ ОСВЕЩЁННЫЕ ТЕМЫ (НЕ ПОВТОРЯТЬ):
 - ${existingSummaries || 'база пока пуста'}
-${rejectedTopics.length ? `\nОТКЛОНЁННЫЕ В ЭТОМ ЗАПУСКЕ ДУБЛИ (ВЫБЕРИ ДРУГУЮ ИГРУ И ДРУГОЙ ИНФОПОВОД):\n- ${rejectedTopics.join('\n- ')}\n` : ''}
-2. ПРАВИЛО ДВОЙНОГО ФАКТЧЕКИНГА: Опирайся на факты, подтверждённые минимум в ДВУХ независимых источниках из сводки, баз данных (SteamDB, Metacritic, OpenCritic, HLTV, Liquipedia) или официальных заявлениях студий/инсайдеров. Перечисли названия источников в поле sourcesUsed.
-3. ЗАПРЕТ НА КОПИПАСТ И SEO-ПРАВИЛО: Категорически запрещено дословно переводить чужую статью абзац за абзацем. Извлеки только сухие факты, цифры и официальные цитаты и напиши полностью самостоятельный журналистский текст на русском языке с упоминанием первоисточников в тексте. В заголовке и первом абзаце обязательно укажи официальное английское название игры, студии или киберспортивной дисциплины.
+${allBlocked.length ? `\nЗАПРЕЩЁННЫЕ И ОТКЛОНЁННЫЕ ТЕМЫ (НЕ ВЫБИРАТЬ):\n- ${allBlocked.join('\n- ')}\n` : ''}
+2. ПРАВИЛО ФАКТЧЕКИНГА: Перечисли в sourcesUsed реальные источники/издания из сводки, на которые опирался материал.
+3. ЗАПРЕТ НА КОПИПАСТ: Не переводи чужую статью дословно абзац за абзацем — перескажи факты своими словами на русском языке. В заголовке и первом абзаце укажи официальное английское название игры, студии или дисциплины.
 4. ОБЯЗАТЕЛЬНАЯ СТРУКТУРА (4 абзаца):
-   - Абзац 1 (Лид и суть события): Что именно произошло, точные цифры, оценки, даты, имена спикеров, названия игр или видеокарт/процессоров.
-   - Абзац 2 (Подробности и реакция индустрии): Детали из разных источников, комментарии разработчиков/игроков, технические нюансы.
-   - Абзац 3 (Бэкграунд и контекст): История вопроса, сравнение с предыдущими релизами студии или поколениями железа.
-   - Абзац 4 (Редакторский вывод): Что это значит для игроков и чего ждать дальше.
-5. ТОЧНЫЙ ПОДБОР ОФИЦИАЛЬНОЙ ОБЛОЖКИ (СТРОГАЯ ИЕРАРХИЯ):
-   - Шаг А (Конкретная игра или киберспортивная дисциплина): Если в материале разбирается конкретная игра (включая инди, новинки/резонанс, анонсированные сиквелы или киберспорт — например, "Nioh 3", "Counter-Strike 2", "Dota 2", "Hades II", "Cyberpunk 2077"), укажи в "exactGameName" её точное английское название в Steam (без лишних приписок вроде "Complete Edition"), а в "platformBrand" напиши "none". Предыдущую часть серии указывай ТОЛЬКО в "backupGameName" на случай, если у новой игры ещё нет страницы в Steam.
-   - Шаг Б (Корпорации, суды, консоли, магазины, подписки): Если новость касается корпорации, судебного разбирательства, цифрового магазина, прошивки консоли или подписки БЕЗ конкретной игры (например: суд против Sony / PlayStation Store, цены на Xbox Game Pass, продажи Nintendo Switch, правила Valve / Steam, видеокарты NVIDIA / AMD) — НЕ подставляй случайную игру! В полях "exactGameName" и "backupGameName" напиши "none", а в поле "platformBrand" укажи одно из значений: "playstation", "xbox", "nintendo", "steam" или "hardware".
-   - Шаг В (Разработчик игр без конкретной игры): Если новость касается именно игровой студии-разработчика и в тексте упоминается или подразумевается их главная франшиза — укажи её в "exactGameName", а "platformBrand" поставь "none".
-   - В поле "backupGameName" укажи вторую запасную игру этой студии/серии в Steam или "none".
+   - Абзац 1 (Лид и суть события): Что именно произошло по данным сводки, названия игр/студий/железа, известные детали.
+   - Абзац 2 (Подробности и реакция): Детали события, технические или геймплейные подробности, реакция сообщества/изданий.
+   - Абзац 3 (Контекст): Место игры или студии в серии/индустрии на основе реальных фактов.
+   - Абзац 4 (Вывод): Что это значит для игроков и чего ждать дальше.
+5. ТОЧНЫЙ ПОДБОР ОФИЦИАЛЬНОЙ ОБЛОЖКИ:
+   - Если речь о конкретной игре — укажи в "exactGameName" её точное английское название в Steam (без лишних приписок), а в "platformBrand" напиши "none".
+   - Если речь о корпорации, магазине, консоли, подписке или железе без конкретной игры — напиши "none" в "exactGameName" и "backupGameName", а в "platformBrand" укажи одно из: "playstation", "xbox", "nintendo", "steam" или "hardware".
+   - В "backupGameName" укажи запасную игру той же студии/серии или "none".
 
 Верни ответ СТРОГО в формате чистого JSON (без markdown-тегов \`\`\`json и пояснений вокруг):
 {
   "category": "одна из: ПК и Консоли | Инди | Киберспорт | Новинки и резонанс | Индустрия",
-  "title": "сильный, информативный заголовок на русском языке без кликбейта (НЕ начинай заголовок со слов «Обзор» или «Рецензия» — фокусируйся на самом событии, рекордах, оценках или реакции игроков)",
+  "title": "сильный, информативный заголовок на русском языке без кликбейта",
   "excerpt": "ёмкий анонс статьи в 1–2 предложения",
   "content": [
     "первый абзац (3–5 предложений)",
@@ -327,11 +339,11 @@ ${rejectedTopics.length ? `\nОТКЛОНЁННЫЕ В ЭТОМ ЗАПУСКЕ �
 }`;
 }
 
-async function callGemini(model, prompt, useGoogleSearch) {
+async function callGemini(model, prompt, useGoogleSearch = false) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI_API_KEY}`;
   const payload = {
     contents: [{ parts: [{ text: prompt }] }],
-    generationConfig: { temperature: 0.45 }
+    generationConfig: { temperature: 0.25 }
   };
   if (useGoogleSearch) payload.tools = [{ google_search: {} }];
   const res = await fetchWithTimeout(
@@ -391,8 +403,13 @@ function jaccardSimilarity(setA, setB) {
 }
 
 function findDuplicateArticle(candidate) {
+  const combinedText = `${candidate.title || ''} ${candidate.excerpt || ''}`;
+  if (isExcludedTopic(combinedText)) {
+    return 'чёрный список EXCLUDED_TOPICS';
+  }
+
   const candTitleTokens = normalizeTokens(candidate.title);
-  const candLeadTokens = normalizeTokens(`${candidate.title} ${candidate.excerpt || ''}`);
+  const candLeadTokens = normalizeTokens(combinedText);
 
   for (const existing of recentArticles) {
     const exTitleTokens = normalizeTokens(existing.title);
@@ -435,17 +452,21 @@ async function run() {
 
   const models = await getAvailableModels();
   const rssContext = await fetchFreshRssNews();
+  if (!rssContext) {
+    console.log('Сводка RSS пуста — завершаем без генерации, чтобы не выдумывать темы.');
+    return;
+  }
+
   const rejectedTopics = [];
   let parsed = null;
 
   for (let attempt = 1; attempt <= 3 && !parsed; attempt++) {
     for (const model of models) {
       try {
-        const useSearch = attempt === 1;
         const rawText = await callGemini(
           model,
           buildPrompt(rssContext, preferredCategories, rejectedTopics),
-          useSearch
+          false
         );
         const candidate = safeParseGeminiJson(rawText);
         if (!candidate) {
@@ -455,8 +476,8 @@ async function run() {
 
         const duplicateOf = findDuplicateArticle(candidate);
         if (duplicateOf) {
-          console.log(`[Попытка ${attempt}, ${model}] Отклонён дубль (похоже на «${duplicateOf}»): ${candidate.title}`);
-          rejectedTopics.push(`${candidate.title} (дубль статьи «${duplicateOf}»)`);
+          console.log(`[Попытка ${attempt}, ${model}] Отклонён дубль/запрет (${duplicateOf}): ${candidate.title}`);
+          rejectedTopics.push(`${candidate.title} (${duplicateOf})`);
           break;
         }
 
@@ -478,7 +499,6 @@ async function run() {
 
   const chosenCategory = ALL_CATEGORIES.includes(parsed.category) ? parsed.category : preferredCategories[0];
 
-  // Легальный подбор уникальной обложки
   let finalImage = '';
   const brand = (parsed.platformBrand || '').toLowerCase().trim();
   if (brand && brand !== 'none' && PLATFORM_COVERS[brand]) {
